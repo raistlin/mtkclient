@@ -1,3 +1,4 @@
+from errno import ENOENT
 from stat import S_IFDIR, S_IFREG
 from tempfile import NamedTemporaryFile
 from time import time
@@ -9,7 +10,7 @@ if not os.environ.get('FUSE_LIBRARY_PATH') and os.name == 'nt':
                           os.path.join(os.path.dirname(__file__),
                                        r"bin\winfsp-%s.dll" % ("x64" if sys.maxsize > 0xffffffff else "x86")))
 try:
-    from fuse import Operations, LoggingMixIn
+    from fuse import FuseOSError, Operations, LoggingMixIn
 except ImportError:
     raise ImportError('fuse library not installed')
 
@@ -75,6 +76,9 @@ class MtkDaFS(LoggingMixIn, Operations):
         return len(data)
 
     def getattr(self, path, fh=None):
+        if path not in self.files:
+            raise FuseOSError(ENOENT)
+
         if not self.rw:
             self.files[path]['st_mode'] &= ~0o222
         return self.files[path]
